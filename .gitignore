@@ -1,0 +1,4 @@
+build/
+/atsame70q21/.cache/
+/*/compile_commands.json
+.gitlab-ci-local/

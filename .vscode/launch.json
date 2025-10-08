@@ -1,0 +1,36 @@
+{
+    // Cortex-Debug configuration
+    "configurations": [
+        {
+            "name": "atsame70q21 FW debug - launch",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "openocd",
+            "cwd": "atsame70q21",
+            "executable": "build/main_fw.elf",
+            "serverpath": "C:/Program Files (x86)/openocd-20230712/OpenOCD-20230712-0.12.0/bin/openocd.exe",
+            "configFiles": [
+                "device/interface/freedap.cfg",
+                "device/target/atsamv.cfg"
+            ],
+            "runToEntryPoint": "main",
+            "armToolchainPath": "C:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10/bin",
+            // "preLaunchTask": "Build & Upload Main FW",
+        },
+        {
+            "name": "atsame70q21 FW debug - attach",
+            "type": "cortex-debug",
+            "request": "attach",
+            "servertype": "openocd",
+            "cwd": "atsame70q21",
+            "executable": "build/main_fw.elf",
+            "serverpath": "C:/Program Files (x86)/openocd-20230712/OpenOCD-20230712-0.12.0/bin/openocd.exe",
+            "configFiles": [
+                "device/interface/freedap.cfg",
+                "device/target/atsamv.cfg"
+            ],
+            "runToEntryPoint": "main",
+            "armToolchainPath": "C:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10/bin",
+        }
+    ]
+}

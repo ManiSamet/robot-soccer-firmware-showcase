@@ -1,0 +1,66 @@
+{
+	// Task for building arm-none-eabi-gcc projects
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Build atsame70q21 FW",
+			"type": "shell",
+			"command": "make all",
+			"group": {
+				"kind": "build",
+				"isDefault": false
+			},
+			"problemMatcher": [
+				"$gcc"
+			],
+			"options": {
+				"cwd": "atsame70q21"
+			  }
+		},
+		{
+			"label": "Build & Upload atsame70q21 FW",
+			"type": "shell",
+			"command": "make all_upload",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": [
+				"$gcc"
+			],
+			"options": {
+				"cwd": "atsame70q21"
+			  }
+		},
+		{
+			"label": "Upload atsame70q21 FW",
+			"type": "shell",
+			"command": "make upload",
+			"group": {
+				"kind": "build",
+				"isDefault": false
+			},
+			"problemMatcher": [
+				"$gcc"
+			],
+			"options": {
+				"cwd": "atsame70q21"
+			  }
+		},
+		{
+			"label": "Clean atsame70q21 FW",
+			"type": "shell",
+			"command": "make clean",
+			"group": {
+				"kind": "build",
+				"isDefault": false
+			},
+			"problemMatcher": [
+				"$gcc"
+			],
+			"options": {
+				"cwd": "atsame70q21"
+			  }
+		}
+	]
+}

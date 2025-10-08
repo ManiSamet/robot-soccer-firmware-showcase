@@ -1,0 +1,51 @@
+same_build:
+  stage: linux_stage
+  image: ubuntu:22.04
+  before_script:
+    - apt-get update
+    - apt-get install make gcc-arm-none-eabi -y
+
+  script:
+    - echo "Linux version docker"
+    - uname -a
+    - lsb_release -a || cat /etc/os-release
+    - arm-none-eabi-gcc --version
+    - echo "Running build in atsam"
+    - cd atsame70q21 && make all
+    - echo "✅ Finished Linux Job"
+
+  artifacts:
+    paths:
+      - atsame70q21/build/
+    expire_in: 1 hour
+    when: always
+
+pic_build:
+  stage: linux_stage
+  image: ubuntu:22.04
+  before_script:
+    - apt-get update
+    - apt-get install make wget -y
+  script:
+    - echo "Linux version docker"
+    - uname -a
+    - lsb_release -a || cat /etc/os-release
+    - echo "Installing XC8 compiler"
+    - wget https://ww1.microchip.com/downloads/aemDocuments/documents/DEV/ProductDocuments/SoftwareTools/xc8-v3.00-full-install-linux-x64-installer.run
+    - chmod +x ./xc8-v3.00-full-install-linux-x64-installer.run
+    - ./xc8-v3.00-full-install-linux-x64-installer.run --mode unattended --unattendedmodeui none --netservername localhost --LicenseType FreeMode --prefix /opt/microchip/xc8
+    - echo "Adding XC8 to PATH"
+    - export PATH="/opt/microchip/xc8/bin:$PATH"
+    - echo "Current PATH:$PATH"
+    - echo "Verifying XC8 installation"
+    - xc8-cc --version || echo "XC8 not found in PATH"
+    - which xc8-cc || echo "xc8-cc not found with which command"
+    - echo "Running build in pic"
+    - cd pic18f56q71 && make build_hex
+    - echo "✅ Finished Linux Job"
+
+  artifacts:
+    paths:
+      - pic18f56q71/build/
+    expire_in: 1 hour
+    when: always

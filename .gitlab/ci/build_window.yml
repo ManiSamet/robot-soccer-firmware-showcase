@@ -1,0 +1,8 @@
+windows_job:
+  stage: windows_stage
+  tags:
+    - saas-windows-medium-amd64
+  script:
+    - echo "🔵 Windows Stage"
+    - systeminfo | findstr /B /C:"OS Name" /C:"OS Version"
+    - echo "✅ Finished Windows Job"

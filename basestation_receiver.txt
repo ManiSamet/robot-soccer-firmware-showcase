@@ -1,0 +1,186 @@
+#include "delay.h"
+#include "pio.h"
+#include "rf.h"
+#include "spi.h"
+#include "robot_assert.h"
+#include "logging.h"
+#include "interrupts.h"
+#include "basestation.h"
+#include "test_pins.h"
+#include <stdint.h>
+#include <stdio.h>
+#include "common.h"
+#include <string.h>
+
+static unsigned short command_byte_counter = 0;
+
+rf_board_t *rf = NULL;
+rf_protocol_t tx_lora_protocol = {.init = lora_tx_init, .receive = lora_receive, .transmit = lora_transmit};
+rf_protocol_t rx_lora_protocol = {.init = lora_rx_init, .receive = lora_receive, .transmit = lora_transmit};
+
+rf_command_packet_t rf_command_packet_global[6];
+bool cmd_msg_ready = false;
+uint8_t lora_buffer[256]; //unsure of size
+uint8_t lora_buffer_length_received;
+
+
+// void process_received_packet(uint8_t *data, uint8_t length) {
+//     if (length == 0) {
+//         LOG("Received empty packet");
+//         return;
+//     }
+
+//     LOG("Received packet with length:");
+//     LOGd(length);
+
+//     LOG("Packet data:");
+//     for (uint8_t i = 0; i < length; i++) {
+//         LOGh(data[i]);
+//     }
+
+//     if (length == COMMAND_SIZE){
+//         memcpy(&rf_command_packet_global[0].bytes, data, COMMAND_SIZE);
+//         cmd_msg_ready = true;
+//     }
+// }
+
+// static void log_binary(char byte) {
+//     for(int i = 0; i < 7 ; i++) {
+//         LOG((char*)(byte << (7-i) >> i));
+//     }
+// }
+
+// example message 00 0001 0000000000010100 0000000001000110 1111111101110100 1 0
+// id = 1 | driveSpeed = 20 | strafeSpeed = 70 | rotateSpeed = -140 | dribble = 1 | kick = 0
+void rx_handler(uint32_t data) {
+
+    rf_command_packet_global[0].bytes[command_byte_counter] = *(char *) &data;
+
+    command_byte_counter++;
+
+    // if(command_byte_counter >= (N_ROBOTS*COMMAND_SIZE))
+    // {
+    //     command_byte_counter = 0;
+    //     //TODO: Send SPI data with command packet to SX1280 for RF transmit
+    //     LOG("Full packet recieved, send data");
+
+    //LOG("Entire packet in binary: ");
+    // for(int byte = 0; byte < (N_ROBOTS)*(COMMAND_SIZE); byte++){
+    //     for (int bit = 7; bit >= 0; bit--) {
+    //         LOGd((rf_command_packet_global.bytes[byte] & (1 << bit)) ? 1 : 0);
+    //     }
+    // }
+    //}
+    if ((command_byte_counter % COMMAND_SIZE) == 0) {
+        command_byte_counter = 0;
+        cmd_msg_ready = true;
+    };
+}
+
+
+static bool basestation_init() {
+
+    /* COMMUNICATION PROTOCOLS */
+    /* Logging initialization */ 
+    log_init();
+    LOG("Initialization Started\n");
+
+    /* SYSTEM TIMERS */
+    rtt_init(DELAY_RTT_BLOCK_MULTIPLIER);
+
+    /* RF Module initialization */
+    LOG("Initializing the RF Module\n");
+    rf = rf_board_ctor();
+    // rf_board_init(rf, SPI0, RF_SPI_BASESTATION_BITRATE, SPI_MODE_0, &tx_lora_protocol);
+
+    LOG("Basestation Initialization Complete\n");
+    return true;
+}
+
+void basestation_main() {
+    delay_ms(1000);
+    basestation_init();
+
+    spi_conf(SPI0, 1000000, SPI_MODE_0);
+
+    rf->rf_spi = SPI0;
+
+    pio_init(rf->busy, PIO_INPUT);
+    pio_init(rf->reset, PIO_OUTPUT);
+    pio_init(rf->ncs, PIO_OUTPUT);
+    
+    
+    pio_clr(rf->reset);  // Reset active low
+    delay_ms(10);        // Hold reset for 10ms
+    pio_set(rf->reset);  // Release reset
+    delay_ms(10);        // Wait for startup
+    LOG("waiting for RF start-up to finish...");    
+    
+    sx1280_set_packet_type(rf, 0x01);
+    delay_ms(10);
+
+    uint8_t packet_type = 12;
+    sx1280_get_packet_type(rf, &packet_type);
+    LOG("Packet type: ");
+    LOGh(packet_type);
+
+    lora_rx_init(rf);
+    LOG("Lora RX initialized");
+
+    // uint32_t last_time = 0;
+    // const uint32_t rx_timeout = 1000;
+
+    while(1)
+    {
+        /// make buffer
+        memset(lora_buffer, 0, sizeof(lora_buffer));
+        lora_buffer_length_received = 0;
+
+        lora_receive(rf, lora_buffer, &lora_buffer_length_received);
+
+        // if (lora_buffer_length_received > 0) {
+        //     LOG("Received packet length: ");
+        //     LOGd(lora_buffer_length_received);
+        //     for (uint8_t i = 0; i < lora_buffer_length_received; i++) {
+        //         LOGh(lora_buffer[i]);
+        //     }
+        // } else {
+        //     LOG("No packet received");
+        // }
+        uint16_t irq_status = sx1280_get_irq_status(rf);
+
+        // Check if the RX done IRQ is set
+        if(irq_status & RF_IRQ_RX_TX_TIMEOUT) {
+            LOG("RX Timeout occurred, no packet received");
+            sx1280_clear_irq_status(rf, RF_IRQ_RX_TX_TIMEOUT);
+            continue;
+        }
+
+        if(irq_status & RF_IRQ_RX_DONE) {
+            LOG("Packet received");
+
+            uint8_t rx_length = 0;
+            uint8_t rx_offset = 0;
+            sx1280_get_rx_buffer_status(rf, &rx_length, &rx_offset);
+            sx1280_read_buffer(rf, lora_buffer, rx_offset, rx_length);
+
+            LOG("Received packet length: ");
+            LOGd(rx_length);
+
+            for(uint8_t i = 0; i < rx_length; i++) {
+                LOGh(lora_buffer[i]);
+            }
+
+            if(rx_length == 1) {
+                LOG("Received the expected byte:");
+                LOGh(lora_buffer[0]);
+            }
+
+            sx1280_clear_irq_status(rf, 0xFFFF);
+        } else{
+            LOG("No packet received, IRQ status: ");
+            LOGh(irq_status);
+        }
+    }
+
+}

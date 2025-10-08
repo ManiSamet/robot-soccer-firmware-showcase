@@ -1,7 +1,0 @@
-include:
-  - local: '.gitlab/ci/build_linux.yml'
-  - local: '.gitlab/ci/build_window.yml'
-
-stages:
-  - linux_stage
-  - windows_stage

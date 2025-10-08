@@ -38,12 +38,11 @@
 int main(void) {
     
     #if BASESTATION == 1
-    pio_t led = { PIOC, PIO_PC8 };
-    pio_init(led, PIO_OUTPUT);
-    pio_clr(led);
+
     /*Basestation code Entry*/
     basestation_main();
     #else
+    /*Robot Code Entry*/
     robot_main();
     #endif
     

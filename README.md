@@ -13,7 +13,7 @@ At a top level, the robots must be able to wirelessly receive commands from the 
 ## Project Explanations & My Contributions
 ### RF Communication (Basestation <-> Robots)
 - The wireless communication is initiated from the **SAME70 development board, the basestation**. It receives command packets from the software agent **serially over UART**, containing commands for movement velocity, kicking power level, and dribbling speed. These instructions are ID'd for each robot and must be buffered in software. 
-- The basestation sends this data over SPI to the **RF transceiver,** [RFM95](https://cdn.sparkfun.com/assets/a/9/6/1/0/RFM95W-V2.0.pdf$0) breakout board for the **SX1276 Transceiver module**. The SX1276 chip uses **LoRa (Long Range) wireless communication**. It was chosen due to its modulation technique and several kilometer range, perfect for our application. 
+- The basestation sends this data over SPI to the **RF transceiver,** **RFM95** breakout board for the **SX1276 Transceiver module**. The SX1276 chip uses **LoRa (Long Range) wireless communication**. It was chosen due to its modulation technique and several kilometer range, perfect for our application. 
 - Since the transceiver chip and microcontroller are both the same on the Robot and basestation hardware, the lora driver code can be reused.
 #### Main Loop Architecture
 -  Basestation:
@@ -23,31 +23,31 @@ At a top level, the robots must be able to wirelessly receive commands from the 
 
 **My Contribution:** Led and oversaw the development of the wireless communication system, from architecture to the implementation. Namely:
 - Overseeing the integration between the basestation <-> robot firmware to ensure reliable real-time command transmission
-- Verifying and debugging the [`SPI` driver ](firmware/atsame70q21/drivers/spi/) used between the MCU and SX1276
-- Writing portions of the [`lora` driver](firmware/atsame70q21/drivers/lora/), including the configuration and process commands' implementation [`Basestation Entry`](firmware/atsame70q21/src/basestation.c).
+- Verifying and debugging the [`SPI` driver ](atsame70q21/drivers/spi/) used between the MCU and SX1276
+- Writing portions of the [`lora` driver](atsame70q21/drivers/lora/), including the configuration and process commands' implementation [`Basestation Entry`](atsame70q21/src/basestation.c).
 
 
 ## Kicker & Chipper 
-- The kicking and chipping operations are all controlled from that [`atsame70q21`](firmware/atsame70q21/) microcontroller.
+- The kicking and chipping operations are all controlled from that [`atsame70q21`](atsame70q21/) microcontroller.
 - Firmware must first control the electronic load switching to power the kicker daughter card with 12V, limitting the large surge of current to the high-capacitor circuit.
 - Digital signals are then outputted to begin the charging of the capacitor. The charging of the capacitor can be monitored from firmware as a **PWM** like signal. 
 - Once the charging is finished, digital signals controlling the discharge of the capacitor are then set to discharge through the coils of the solenoid connected to the capacitor. Chipper and Kicker have separate solenoids connecting to the capacitor.
 
-**My Contribution:** Oversaw and implemented the kicker/chipper logic in [`kinetic folder`](firmware/atsame70q21/drivers/kinetic/), as-well as the power delivery firmware in [`power folder`](firmware/atsame70q21/drivers/power/). 
+**My Contribution:** Oversaw and implemented the kicker/chipper logic in [`kinetic folder`](atsame70q21/drivers/kinetic/), as-well as the power delivery firmware in [`power folder`](atsame70q21/drivers/power/). 
 - Implemented and tested the state-based charging and reading of the capacitor voltage in real-time for accurate kicking/chipping voltage. 
 - This implementation using a pio interrupt handler on the pwm reading digital pin.
 
 
 ## BLDC Motor Drivers
 - The four 24V rated motors on the robot are controlled by a three-phase BLDC controller [A3930](https://www.allegromicro.com/~/media/files/datasheets/a3930-1-datasheet.ashx$0). This motor controller is located on each BLDC motor daughter card, **controlled** by the atsame70q21 microcontroller, and each **supervised** by a **pic18f56q71** microcontroller. 
-- The PWM and direction given to the BLDC controller are given by the atsame70q21. This is located in [`kinetic folder`](firmware/atsame70q21/drivers/kinetic/). The PWM block driver code is located in [`PWM folder`](firmware/atsame70q21/drivers/pwm/).
-- The startup, load switch, boost converster, and I2C communication with the controller are done by the supervisor, [`pic18f56q71`](firmware/pic18f56q71/lib). 
-    - Driver code for communicating to the digital I/O on the controller for different driving modes (Coast, Brake, Mode, etc) are done via [`I2C`](firmware/pic18f56q71/lib/i2c_host).
+- The PWM and direction given to the BLDC controller are given by the atsame70q21. This is located in [`kinetic folder`](firmware/atsame70q21/drivers/kinetic/). The PWM block driver code is located in [`PWM folder`](atsame70q21/drivers/pwm/).
+- The startup, load switch, boost converster, and I2C communication with the controller are done by the supervisor, [`pic18f56q71`](pic18f56q71/lib). 
+    - Driver code for communicating to the digital I/O on the controller for different driving modes (Coast, Brake, Mode, etc) are done via [`I2C`](pic18f56q71/lib/i2c_host).
 
 **My Contribution:** Led/contributed to the porting of this firmware from the previous hardware revision, as-well as developing new futures such as I2C communication: supervisor <-> BLDC controller, and load switching.
 
 ## UART Driver (samd21 <-> atsame70q21)
-* In order to communicate the logged messages from the atsame70q21, the motherboard's UART comms is done via the secondary mcu, [`samd21`](firmware/samd21/). 
+* In order to communicate the logged messages from the atsame70q21, the motherboard's UART comms is done via the secondary mcu, [`samd21`](samd21/). 
 -  It also runs the FreeDAP firmware, which enables programming the ATSAME70 via the debug access port over USB.
 
 **My Contribution:** Ported the UART Driver firmware to the current revision (REV D) to allow for UART communication with the motherboard.

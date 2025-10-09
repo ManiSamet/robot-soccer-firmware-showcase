@@ -12,7 +12,6 @@
 #include <string.h>
 #include "common.h"
 #include "uart.h"
-#include "scheduler.h"
 
 // rf_board_t *rf = NULL;
 // rf_protocol_t tx_lora_protocol = {.init = lora_tx_init, .receive = lora_receive, .transmit = lora_transmit};
@@ -111,10 +110,10 @@ void loop(void) {
     // LOG("inside loop");
     int8_t data; 
 
-    __disable_irq(); 
+    // __disable_irq(); 
     data = rx_buffer[rx_tail];
     rx_tail = (rx_tail + 1) % RX_BUFFER_SIZE;
-    __enable_irq();   
+    // __enable_irq();   
     
     rx_handler(data);
 
@@ -141,8 +140,6 @@ void loop(void) {
 
     }
 }
-
-
 
 static bool basestation_init() {
     log_init_uartn(UART1);
@@ -225,24 +222,12 @@ void basestation_main() {
     // Initialize LoRa
     lora_init(lora);
 
-    //periodic works with the loop fucntion being called every 10ms 
-    void (*loop_ptr)() = &loop;
-
-    //setting period to 1ms -> very fast, prints all commands at once but basically polling 
-    //setting period to 10ms -> prints each command one by one but still right away 
-    //setting epriod to 100ms -> prints commands slower but probably better since it allows time to schedule tasks for each id in between each command packet 
-
-    periodic(10,loop_ptr);
-
-    //wait_until currently doesnt work 
-    // bool (*check_ptr) () = &check;
-    // wait_until(10, loop_ptr, check_ptr);
 
     // For transmission RF card
     transmit(lora);
 
     while (1) {
-
+    loop();
     // receive(lora);
     delay_ms(1000);
     }

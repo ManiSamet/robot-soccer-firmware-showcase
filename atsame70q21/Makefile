@@ -14,8 +14,8 @@ BUILDDIR		= build
 MKDIR			= mkdir
 
 # Debugger Configurations
-# DBGCFG=freedap.cfg # motherboard
-DBGCFG=dev.cfg	   # dev board
+DBGCFG=freedap.cfg # motherboard
+# DBGCFG=dev.cfg	   # dev board
 
 # Tools
 PREFIX		= arm-none-eabi

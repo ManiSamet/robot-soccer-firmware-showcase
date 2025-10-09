@@ -1,17 +1,14 @@
 {
     "files.associations": {
-        "test_motor.h": "c",
         "uart.h": "c",
         "same70q21.h": "c",
         "robot.h": "c",
         "interrupts.h": "c",
         "kinetic.h": "c",
-        "motor_driver.h": "c",
         "common.h": "c",
         "logging.h": "c",
-        "rf.h": "c",
+        "lora.h": "c",
         "spi.h": "c",
         "basestation.h": "c",
-        "spi_bb.h": "c"
     }
 }

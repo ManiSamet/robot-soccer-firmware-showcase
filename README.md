@@ -1,86 +1,76 @@
-# Firmware
-This is the main repo for the [SFU Robot Soccer Club](https://www.sfurobotsoccer.com)
+# Mani Samet – SFU Robot Soccer Firmware
+This repository showcases my contributions to SFU Robot Soccer Club's firmware team, in my roles as Firmware Team Lead and Firmware Engineer. 
 
-## General Environment Instructions
-This section shows you all the tools that you need for programming and debugging the robots as well as instructions on how to use the firmware directory
+**Note**: *The original firmware repository is privately hosted on GitLab, and it is currently only accessible to members of the club.*
+[SFU Robot Soccer Club Firmware](https://gitlab.com/sfurs/firmware.git)
 
-## Coding Guidelines and Tutorials
-- [Git Tutorial](http://rogerdudler.github.io/git-guide/)
-- [C/C++ Coding style](https://github.com/MaJerle/c-code-style)
-- [Doxygen Guidelines](https://www.doxygen.nl/manual/docblocks.html)
-- [Makefile Tutorial](https://makefiletutorial.com/)
-- [Debugging in VSCode - launch.json](https://code.visualstudio.com/docs/cpp/launch-json-reference)
-- [Tasks in VSCode - tasks.json](https://code.visualstudio.com/docs/editor/tasks)
+## Project Overview
+The firmware project is designed for autonomous soccer playing robots, aiming to compete internationally in the **RoboCup Small Size League Division**. 
 
-### VSCode Extensions
-- `Required`
-    1. C/C++
-    2. Cortex_Debug
-    3. Todo Tree
-    4. Serial Monitor
-- `recommended`
-    1. Arm Assembly 
-    2. Bracket Pair Colorization Toggler 
-    3. Code Spell Checker
-    4. Doxygen Documentation Generator 
-    5. GitLens - Git supercharged
+At a top level, the robots must be able to wirelessly receive commands from the team's **basestation** with instructions to move, kick, and dribble in real-time, without having centralized information of the game-state. 
+- Images showcasing the hardware revision that were used: [Images](images).
 
-### Windows
-1. Install git - This is our version control software
-    1. You can download git for your windows machine from [here](https://gitforwindows.org)
-    2. After installing git used the commands in next steps to clone the firmware directory onto your system
-    3. Open powershell, preferably in your VSCode terminal, and navigate to the directory that you want the files to be downloaded to
-    4. Type in the command: git clone https://gitlab.com/sfurs/firmware
-    5. If your are prompted to put in your email address and name for the first time, put the email addressed that you got access to for gitlab and use your first name plus initial of your last name
-    6. This should have downloaded the firmware directory with all of it files on your computer
-2. Install GNU make - This is the tool that we use to compile our code
-    1. You can download make for your windows machine from [here](https://gnuwin32.sourceforge.net/packages/make.htm), use the "setup" link in front of "Complete package, except sources"
-    2. After installing the application, add the application to your path under environment variables. The path should look like this **C:\Program Files (x86)\GnuWin32\bin** and its at your installation directory
-    3. For instructions on how to add variable to environment on windows you can refer to [here](https://www.computerhope.com/issues/ch000549.htm)
-3. Install GNU Arm Embedded Toolchain - atsame70q21 is an ARM based microcontroller and we need this toolchain to compile our code
-    1. You can download arm tool chain from [here](https://developer.arm.com/downloads/-/gnu-rm). Download "gcc-arm-none-eabi-10.3-2021.10-win32.exe" for your windows machine.
-4. Install openocd(Open On-Chip Debugger) - We use this tool to program the microcontrollers and debug the code
-    1. You can download openocd from [here](https://openocd.org/pages/getting-openocd.html)
-    2. Similar to GNU make tool, you have to openocd to environment variables. The path should look like this **C:\Program Files (x86)\openocd-20230712\OpenOCD-20230712-0.12.0\bin** and its at your installation directory
-5. Modifying files
-    1. under the .vscode/launch.json file change the path for both "serverpath" and "armToolchainPath" to the correct paths installed on your system. For server path use your openocd path from step 4 and for armToolchainPath use your GNU Arm Embedded Toolchain path from step 3
+## Project Explanations & My Contributions
+### RF Communication (Basestation <-> Robots)
+- The wireless communication is initiated from the **SAME70 development board, the basestation**. It receives command packets from the software agent **serially over UART**, containing commands for movement velocity, kicking power level, and dribbling speed. These instructions are ID'd for each robot and must be buffered in software. 
+- The basestation sends this data over SPI to the **RF transceiver,** [RFM95](https://cdn.sparkfun.com/assets/a/9/6/1/0/RFM95W-V2.0.pdf$0) breakout board for the **SX1276 Transceiver module**. The SX1276 chip uses **LoRa (Long Range) wireless communication**. It was chosen due to its modulation technique and several kilometer range, perfect for our application. 
+- Since the transceiver chip and microcontroller are both the same on the Robot and basestation hardware, the lora driver code can be reused.
+#### Main Loop Architecture
+-  Basestation:
+    - The received command packets on the basestation are handled using a UART Interrupt Handler. The basestation receives these packets at roughly **60Hz**. Additionally, the transmission of these packets over SPI are done in the basestation superloop.
+- Robot:
+    - wirelessly receiving the packets is also handled in the robot superloop. 
 
-### Linux
-1. Install git - This is our version control software
-    1. You can use command "sudo apt-get install git" in terminal to install git on your linux machine
-    2. Rest of the steps are similar to step 1 of windows instructions
-2. Install GNU make - This is the tool that we use to compile our code
-    1. You can use command "sudo apt-get install make" in terminal to install make on your linux machine
-3. Install GNU Arm Embedded Toolchain - atsame70q21 is an ARM based microcontroller and we need this toolchain to compile our code
-    1. You can download arm tool chain from [here](https://developer.arm.com/downloads/-/gnu-rm). Download "gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2 " for your linux machine.
-    2. You have to manually add this application to the $PATH of your linux machine. You can follow the instructions [here](https://linuxize.com/post/how-to-add-directory-to-path-in-linux/) to do so.
-4. Install openocd(Open On-Chip Debugger) - We use this tool to program the microcontrollers and debug the code
-    1. Follow the git installation commands from [here](https://openocd.org/pages/getting-openocd.html)
-5. Allow USB access permission for using the debugger
-    1. You have to allow your machine to access the connected USB devices. You can follow the instructions from [here](https://arm-software.github.io/CMSIS_5/DAP/html/dap_install.html)
+**My Contribution:** Led and oversaw the development of the wireless communication system, from architecture to the implementation. Namely:
+- Overseeing the integration between the basestation <-> robot firmware to ensure reliable real-time command transmission
+- Verifying and debugging the [`SPI` driver ](firmware/atsame70q21/drivers/spi/) used between the MCU and SX1276
+- Writing portions of the [`lora` driver](firmware/atsame70q21/drivers/lora/), including the configuration and process commands' implementation [`Basestation Entry`](firmware/atsame70q21/src/basestation.c).
 
-### MacOS (ARM Chips)
-0. Install Homebrek [follow this guide](https://docs.brew.sh/Installation).
-1. Install git - This is our version control software
-    1. You can use command **`brew install git`** in terminal to install git on your Mac Machine.
-2. Install GNU make - This is the tool that we use to compile our code.
-    1. You can use command **`brew install make`** in terminal to install make on your Mac Machine.
-3. Install GNU Arm Toolchain - atsame70q21 is an ARM based microcontroller and we need this toolchain to compile our code
-    1. You can download arm tool chain from [here](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads). Download `arm-gnu-toolchain-xx.x.rel1-darwin-arm64-aarch64-none-elf.tar.xz` for your Mac Machine.
-    2. You have to manually add this application to the $PATH of your Mac Machine (run commands below, make sure versions matches with step 3.1).
-        - `tar xjf arm-gnu-toolchain-xx.x.rel1-darwin-arm64-arm-none-e`
-        - `sudo mv arm-gnu-toolchain-xx.x.rel1-darwin-arm64-arm-none-e /usr/local/`
-        - `echo 'export PATH="/usr/local/arm-gnu-toolchain-xx.x.rel1-darwin-arm64-arm-none-e/bin:$PATH"' >> ~/.zshrc`
-        - `source ~/.zshrc`
-        - `arm-none-eabi-gcc --version`
-4. Install openocd(Open On-Chip Debugger) - We use this tool to program the microcontrollers and debug the code
-    1. You can use command **`brew install openocd`** in terminal to install make on your Mac Machine.
 
+## Kicker & Chipper 
+- The kicking and chipping operations are all controlled from that [`atsame70q21`](firmware/atsame70q21/) microcontroller.
+- Firmware must first control the electronic load switching to power the kicker daughter card with 12V, limitting the large surge of current to the high-capacitor circuit.
+- Digital signals are then outputted to begin the charging of the capacitor. The charging of the capacitor can be monitored from firmware as a **PWM** like signal. 
+- Once the charging is finished, digital signals controlling the discharge of the capacitor are then set to discharge through the coils of the solenoid connected to the capacitor. Chipper and Kicker have separate solenoids connecting to the capacitor.
+
+**My Contribution:** Oversaw and implemented the kicker/chipper logic in [`kinetic folder`](firmware/atsame70q21/drivers/kinetic/), as-well as the power delivery firmware in [`power folder`](firmware/atsame70q21/drivers/power/). 
+- Implemented and tested the state-based charging and reading of the capacitor voltage in real-time for accurate kicking/chipping voltage. 
+- This implementation using a pio interrupt handler on the pwm reading digital pin.
+
+
+## BLDC Motor Drivers
+- The four 24V rated motors on the robot are controlled by a three-phase BLDC controller [A3930](https://www.allegromicro.com/~/media/files/datasheets/a3930-1-datasheet.ashx$0). This motor controller is located on each BLDC motor daughter card, **controlled** by the atsame70q21 microcontroller, and each **supervised** by a **pic18f56q71** microcontroller. 
+- The PWM and direction given to the BLDC controller are given by the atsame70q21. This is located in [`kinetic folder`](firmware/atsame70q21/drivers/kinetic/). The PWM block driver code is located in [`PWM folder`](firmware/atsame70q21/drivers/pwm/).
+- The startup, load switch, boost converster, and I2C communication with the controller are done by the supervisor, [`pic18f56q71`](firmware/pic18f56q71/lib). 
+    - Driver code for communicating to the digital I/O on the controller for different driving modes (Coast, Brake, Mode, etc) are done via [`I2C`](firmware/pic18f56q71/lib/i2c_host).
+
+**My Contribution:** Led/contributed to the porting of this firmware from the previous hardware revision, as-well as developing new futures such as I2C communication: supervisor <-> BLDC controller, and load switching.
+
+## UART Driver (samd21 <-> atsame70q21)
+* In order to communicate the logged messages from the atsame70q21, the motherboard's UART comms is done via the secondary mcu, [`samd21`](firmware/samd21/). 
+-  It also runs the FreeDAP firmware, which enables programming the ATSAME70 via the debug access port over USB.
+
+**My Contribution:** Ported the UART Driver firmware to the current revision (REV D) to allow for UART communication with the motherboard.
+
+
+## Real-Time Scheduler(Planned, Not Used)
+While figuring out a way to meet the timing constraint of **receiving a packet at 60 hz**, a hardware timer based scheduler was thought of and minimally implemented. By using the Real-Time Timer on the atsame70q21, different software timer "APIs" can take advantage of timer interrupts on the RTT, such as periodic, one-shot, and wait-until software timers. When declared on a specific timer tick, timer would be called using callback functions for any task that the robot has to do. 
+- **Why not used:**
+    - The tasks that the atsame70q21 perform do not halt the CPU for very long time due to the clock speed of the mcu.
+    - Real Time Timer speed is at maximum able to run at 32 KHz, not allowing for very fast task transition (latency).
+    - FreeRTOS will be used for the next version of Robots in order to take advantage of it's tick timer. 
 ## Directories
-
 - .vscode
     - Includes the .json files that are required for running tasks and debugging in VSCode IDE
 - atsame70q21
-    - Includes the firmware for the atsame70q21
-- pic18f14q40
-    - Includes the firmware for the pic18f14q40
+    - Includes the firmware for the atsame70q21.
+    - The main MCU in charge of controlling all robotic operations in real-time.
+    - More information about this microcontroller can be found at this [link](https://www.microchip.com/en-us/product/atsame70q21).
+- pic18f56q71
+    - Includes the firmware for the pic18f56q71.
+    - The MCU supervising the four BLDC motor controllers.
+    - More information about this microcontroller can be found at this [link](https://www.microchip.com/en-us/product/pic18f56q71).
+- samd21
+    - Includes the firmware for the samd21j18a.
+    - Acts as the secondary MCU responsible for programming the ATSAME70Q21 via SWD and handling UART.
+    - More information about this microcontroller can be found at this [link](https://www.microchip.com/en-us/product/atsamd21j18).

@@ -40,7 +40,7 @@ At a top level, the robots must be able to wirelessly receive commands from the 
 
 ## BLDC Motor Drivers
 - The four 24V rated motors on the robot are controlled by a three-phase BLDC controller [A3930](https://www.allegromicro.com/~/media/files/datasheets/a3930-1-datasheet.ashx$0). This motor controller is located on each BLDC motor daughter card, **controlled** by the atsame70q21 microcontroller, and each **supervised** by a **pic18f56q71** microcontroller. 
-- The PWM and direction given to the BLDC controller are given by the atsame70q21. This is located in [`kinetic folder`](firmware/atsame70q21/drivers/kinetic/). The PWM block driver code is located in [`PWM folder`](atsame70q21/drivers/pwm/).
+- The PWM and direction given to the BLDC controller are given by the atsame70q21. This is located in [`kinetic folder`](atsame70q21/drivers/kinetic/). The PWM block driver code is located in [`PWM folder`](atsame70q21/drivers/pwm/).
 - The startup, load switch, boost converster, and I2C communication with the controller are done by the supervisor, [`pic18f56q71`](pic18f56q71/lib). 
     - Driver code for communicating to the digital I/O on the controller for different driving modes (Coast, Brake, Mode, etc) are done via [`I2C`](pic18f56q71/lib/i2c_host).
 
@@ -63,7 +63,7 @@ While figuring out a way to meet the timing constraint of **receiving a packet a
 - .vscode
     - Includes the .json files that are required for running tasks and debugging in VSCode IDE
 - atsame70q21
-    - Includes the firmware for the atsame70q21.
+    - Includes the firmware for the atsame70q21 and MCU Driver Explanation
     - The main MCU in charge of controlling all robotic operations in real-time.
     - More information about this microcontroller can be found at this [link](https://www.microchip.com/en-us/product/atsame70q21).
 - pic18f56q71

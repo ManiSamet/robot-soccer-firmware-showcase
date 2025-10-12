@@ -1,7 +1,7 @@
 # Mani Samet – SFU Robot Soccer Firmware
 This repository showcases my contributions to SFU Robot Soccer Club's firmware team, in my roles as Firmware Team Lead and Firmware Engineer. 
 
-**Note**: *The original firmware repository is privately hosted on GitLab, and it is currently only accessible to members of the club.*
+**Note**: *The original firmware repository is hosted on GitLab.*
 [SFU Robot Soccer Club Firmware](https://gitlab.com/sfurs/firmware.git)
 
 ## Project Overview
